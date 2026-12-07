@@ -1,0 +1,582 @@
+
+program Trabalho2
+
+dim estado1 as byte
+dim estado2 as byte
+
+dim b as byte[32]
+dim tempo as word[32]
+
+dim qte as byte
+dim contador as word
+dim tempo_final as word
+dim rec as byte
+
+dim i as byte
+dim j as word
+dim recebe as byte
+dim motor as byte
+dim sentido as byte
+
+dim numero_exportar as word
+dim milhar as word
+dim centena as word
+dim dezena as word
+dim unidade as word
+
+dim importando as byte
+dim import_movimento as byte
+dim import_tempo as word
+dim lendo_tempo as byte
+
+
+sub procedure passoMotor()
+
+    if motor = 1 then
+
+        if sentido = 1 then
+            inc(estado1)
+            if estado1 > 8 then estado1 = 1 end if
+        else
+            dec(estado1)
+            if estado1 < 1 then estado1 = 8 end if
+        end if
+
+        if estado1 = 1 then
+            PORTC.0 = 1
+            PORTC.1 = 0
+            PORTC.2 = 0
+            PORTC.3 = 0
+        end if
+
+        if estado1 = 2 then
+            PORTC.0 = 1
+            PORTC.1 = 1
+            PORTC.2 = 0
+            PORTC.3 = 0
+        end if
+
+        if estado1 = 3 then
+            PORTC.0 = 0
+            PORTC.1 = 1
+            PORTC.2 = 0
+            PORTC.3 = 0
+        end if
+
+        if estado1 = 4 then
+            PORTC.0 = 0
+            PORTC.1 = 1
+            PORTC.2 = 1
+            PORTC.3 = 0
+        end if
+
+        if estado1 = 5 then
+            PORTC.0 = 0
+            PORTC.1 = 0
+            PORTC.2 = 1
+            PORTC.3 = 0
+        end if
+
+        if estado1 = 6 then
+            PORTC.0 = 0
+            PORTC.1 = 0
+            PORTC.2 = 1
+            PORTC.3 = 1
+        end if
+
+        if estado1 = 7 then
+            PORTC.0 = 0
+            PORTC.1 = 0
+            PORTC.2 = 0
+            PORTC.3 = 1
+        end if
+
+        if estado1 = 8 then
+            PORTC.0 = 1
+            PORTC.1 = 0
+            PORTC.2 = 0
+            PORTC.3 = 1
+        end if
+
+    else
+
+        if sentido = 1 then
+            inc(estado2)
+            if estado2 > 8 then estado2 = 1 end if
+        else
+            dec(estado2)
+            if estado2 < 1 then estado2 = 8 end if
+        end if
+
+        if estado2 = 1 then
+            PORTC.4 = 1
+            PORTC.5 = 0
+            PORTC.6 = 0
+            PORTC.7 = 0
+        end if
+
+        if estado2 = 2 then
+            PORTC.4 = 1
+            PORTC.5 = 1
+            PORTC.6 = 0
+            PORTC.7 = 0
+        end if
+
+        if estado2 = 3 then
+            PORTC.4 = 0
+            PORTC.5 = 1
+            PORTC.6 = 0
+            PORTC.7 = 0
+        end if
+
+        if estado2 = 4 then
+            PORTC.4 = 0
+            PORTC.5 = 1
+            PORTC.6 = 1
+            PORTC.7 = 0
+        end if
+
+        if estado2 = 5 then
+            PORTC.4 = 0
+            PORTC.5 = 0
+            PORTC.6 = 1
+            PORTC.7 = 0
+        end if
+
+        if estado2 = 6 then
+            PORTC.4 = 0
+            PORTC.5 = 0
+            PORTC.6 = 1
+            PORTC.7 = 1
+        end if
+
+        if estado2 = 7 then
+            PORTC.4 = 0
+            PORTC.5 = 0
+            PORTC.6 = 0
+            PORTC.7 = 1
+        end if
+
+        if estado2 = 8 then
+            PORTC.4 = 1
+            PORTC.5 = 0
+            PORTC.6 = 0
+            PORTC.7 = 1
+        end if
+
+    end if
+
+    Delay_ms(5)
+
+end sub
+
+
+sub procedure executarMovimento()
+
+    if recebe = 49 then
+        motor = 1
+        sentido = 1
+    end if
+
+    if recebe = 50 then
+        motor = 1
+        sentido = 2
+    end if
+
+    if recebe = 51 then
+        motor = 2
+        sentido = 1
+    end if
+
+    if recebe = 52 then
+        motor = 2
+        sentido = 2
+    end if
+
+    if (recebe >= 49) AND (recebe <= 52) then
+
+        if rec = 1 then
+            if qte < 30 then
+                inc(qte)
+                b[qte] = recebe - 48
+                tempo[qte] = contador
+                contador = 0
+            end if
+        end if
+
+        passoMotor()
+        passoMotor()
+
+    end if
+
+end sub
+
+
+sub procedure enviarNumero()
+
+    milhar = numero_exportar / 1000
+    centena = (numero_exportar / 100) mod 10
+    dezena = (numero_exportar / 10) mod 10
+    unidade = numero_exportar mod 10
+
+    if milhar > 0 then Usart_Write(milhar + 48) end if
+
+    if (milhar > 0) OR (centena > 0) then
+        Usart_Write(centena + 48)
+    end if
+
+    if (milhar > 0) OR (centena > 0) OR (dezena > 0) then
+        Usart_Write(dezena + 48)
+    end if
+
+    Usart_Write(unidade + 48)
+
+end sub
+
+
+sub procedure processarLinhaImportacao()
+
+    if lendo_tempo = 1 then
+
+        if import_movimento = 0 then
+            tempo_final = import_tempo
+        else
+            if import_movimento <= 4 then
+                if qte < 30 then
+                    inc(qte)
+                    b[qte] = import_movimento
+                    tempo[qte] = import_tempo
+                else
+                    Usart_Write_Text("LIM")
+                    Usart_Write(10)
+                end if
+            else
+                Usart_Write_Text("ERR")
+                Usart_Write(10)
+            end if
+        end if
+
+    end if
+
+    import_movimento = 0
+    import_tempo = 0
+    lendo_tempo = 0
+
+end sub
+
+
+sub procedure reproduzir()
+
+    if rec = 0 then
+        if qte > 0 then
+
+            for i = 1 to qte
+                for j = 1 to tempo[i]
+                    Delay_ms(10)
+                next j
+
+                recebe = b[i] + 48
+                executarMovimento()
+            next i
+
+            for j = 1 to tempo_final
+                Delay_ms(10)
+            next j
+
+        end if
+    end if
+
+end sub
+
+
+
+sub procedure exportar()
+
+    Usart_Write(35) ' #
+
+    for i = 1 to qte
+
+        Usart_Write(b[i] + 48)
+        Usart_Write(44)
+
+        numero_exportar = tempo[i]
+        enviarNumero()
+
+        Usart_Write(13)
+        Usart_Write(10)
+
+    next i
+
+    Usart_Write(48)
+    Usart_Write(44)
+
+    numero_exportar = tempo_final
+    enviarNumero()
+
+    Usart_Write(13)
+    Usart_Write(10)
+
+    Usart_Write(33) ' !
+
+end sub
+
+
+
+main:
+
+    ANSEL = 0
+    ANSELH = 0
+
+    TRISA = %00110111
+    TRISB = %01110000
+    TRISC = %00000000
+
+    PORTA = 0
+    PORTB = 0
+    PORTC = 0
+
+    USART_INIT(9600)
+
+    estado1 = 1
+    estado2 = 1
+    qte = 0
+    contador = 0
+    tempo_final = 0
+    rec = 0
+
+    importando = 0
+    import_movimento = 0
+    import_tempo = 0
+    lendo_tempo = 0
+
+
+inicio:
+
+    if PORTA.5 = 1 then
+        Delay_ms(20)
+
+        if PORTA.5 = 1 then
+            if rec = 0 then
+                rec = 1
+                qte = 0
+                contador = 0
+                tempo_final = 0
+            else
+                rec = 0
+                tempo_final = contador
+            end if
+
+espera_rec:
+            if PORTA.5 = 1 then goto espera_rec end if
+            Delay_ms(20)
+        end if
+
+        goto inicio
+    end if
+
+
+    if PORTB.6 = 1 then
+        Delay_ms(20)
+
+        if PORTB.6 = 1 then
+            if (rec = 0) AND (importando = 0) then
+                qte = 0
+                contador = 0
+                tempo_final = 0
+            end if
+
+espera_clear:
+            if PORTB.6 = 1 then goto espera_clear end if
+            Delay_ms(20)
+        end if
+
+        goto inicio
+    end if
+
+
+    if PORTB.4 = 1 then
+        Delay_ms(20)
+
+        if PORTB.4 = 1 then
+
+espera_play:
+            if PORTB.4 = 1 then goto espera_play end if
+            Delay_ms(20)
+
+            reproduzir()
+        end if
+
+        goto inicio
+    end if
+
+
+    if (PORTA.0 = 1) AND (importando = 0) then
+        Delay_ms(10)
+        if PORTA.0 = 1 then
+            recebe = 49
+            executarMovimento()
+        end if
+
+espera_direita_M1:
+        if PORTA.0 = 1 then goto espera_direita_M1 end if
+        Delay_ms(5)
+    end if
+
+
+    if (PORTA.1 = 1) AND (importando = 0) then
+        Delay_ms(10)
+        if PORTA.1 = 1 then
+            recebe = 50
+            executarMovimento()
+        end if
+
+espera_esquerda_M1:
+        if PORTA.1 = 1 then goto espera_esquerda_M1 end if
+        Delay_ms(5)
+    end if
+
+
+    if (PORTA.2 = 1) AND (importando = 0) then
+        Delay_ms(10)
+        if PORTA.2 = 1 then
+            recebe = 51
+            executarMovimento()
+        end if
+
+espera_direita_M2:
+        if PORTA.2 = 1 then goto espera_direita_M2 end if
+        Delay_ms(5)
+    end if
+
+
+    if (PORTA.4 = 1) AND (importando = 0) then
+        Delay_ms(10)
+        if PORTA.4 = 1 then
+            recebe = 52
+            executarMovimento()
+        end if
+
+espera_esquerda_M2:
+        if PORTA.4 = 1 then goto espera_esquerda_M2 end if
+        Delay_ms(5)
+    end if
+
+
+    if Usart_Data_Ready() > 0 then
+
+        recebe = Usart_Read()
+        'Usart_Write(recebe)
+
+
+        if importando = 1 then
+
+            if recebe = 33 then
+                processarLinhaImportacao()
+                importando = 0
+
+                Usart_Write(10)
+
+                Usart_Write_Text("MOV: ")
+                numero_exportar = qte
+                enviarNumero()
+                Usart_Write_Text(" Importados")
+                Usart_Write(13)
+                Usart_Write(10)
+
+            else
+                if recebe = 44 then
+                    lendo_tempo = 1
+                else
+                    if recebe = 10 then
+                        processarLinhaImportacao()
+                    else
+                        if recebe <> 13 then
+                            if (recebe >= 48) AND (recebe <= 57) then
+                                if lendo_tempo = 0 then
+                                    import_movimento = import_movimento * 10
+                                    import_movimento = import_movimento + (recebe - 48)
+                                else
+                                    import_tempo = import_tempo * 10
+                                    import_tempo = import_tempo + (recebe - 48)
+                                end if
+                            end if
+                        end if
+                    end if
+                end if
+            end if
+
+        else
+
+            if recebe = 35 then
+
+                if rec = 0 then
+                    importando = 1
+                    import_movimento = 0
+                    import_tempo = 0
+                    lendo_tempo = 0
+
+                    qte = 0
+                    contador = 0
+                    tempo_final = 0
+
+
+                    Usart_Write(10)
+                else
+                    Usart_Write_Text("PARE REC")
+                    Usart_Write(10)
+                end if
+
+            else
+
+                if (recebe >= 49) AND (recebe <= 52) then
+                    executarMovimento()
+                end if
+
+                if (recebe = 82) OR (recebe = 114) then
+                    if rec = 0 then
+                        rec = 1
+                        qte = 0
+                        contador = 0
+                        tempo_final = 0
+                    else
+                        rec = 0
+                        tempo_final = contador
+                    end if
+                end if
+
+                if (recebe = 80) OR (recebe = 112) then
+                    reproduzir()
+                end if
+
+                if (recebe = 67) OR (recebe = 99) then
+                    if rec = 0 then
+                        qte = 0
+                        contador = 0
+                        tempo_final = 0
+                    end if
+                end if
+
+                if (recebe = 69) OR (recebe = 101) then
+                    if rec = 0 then
+                        if qte > 0 then
+                            exportar()
+                        else
+                            Usart_Write_Text("VAZIA")
+                            Usart_Write(10)
+                        end if
+                    end if
+                end if
+
+            end if
+        end if
+    end if
+
+
+    if rec = 1 then
+        Delay_ms(10)
+        if contador < 60000 then inc(contador) end if
+    end if
+
+    goto inicio
+
+end.

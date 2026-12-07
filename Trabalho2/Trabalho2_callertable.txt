@@ -1,0 +1,26 @@
+main
+	Mul_16x16_U
+	Mul_8x8_U
+	USART_Init
+	exportar
+		enviarNumero
+			Div_16x16_U
+			USART_Write
+		USART_Write
+	enviarNumero
+		Div_16x16_U
+		USART_Write
+	Usart_Write_Text
+		USART_Write
+	USART_Write
+	processarLinhaImportacao
+		USART_Write
+		Usart_Write_Text
+			USART_Write
+	USART_Read
+	USART_Data_Ready
+	executarMovimento
+		passoMotor
+	reproduzir
+		executarMovimento
+			passoMotor
